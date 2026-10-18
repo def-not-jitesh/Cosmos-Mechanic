@@ -58,8 +58,8 @@ public class Map {
 	// changed after a new map is loaded
     Dictionary<int, string> curGIDSourceMap; 	
 	List<int> curTilesetGIDs; 
-	List<Geometry> curGeometry;
 	XmlNode curRootNode; 
+	public static List<Geometry> curGeometry;
 
 	public Map() {
 		sourceTilesetMap = new Dictionary<string, Tileset>(); 

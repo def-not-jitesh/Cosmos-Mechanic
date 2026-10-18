@@ -1,3 +1,6 @@
+/* the player sprite is 48*48 pixels in size.
+there are 8 points defined on the player sprite for accurate penetration resolution. */
+
 using System; 
 using System.Numerics;
 using System.Collections.Generic; 
@@ -96,19 +99,13 @@ public class Jump : IPlayerState {
 
 	public bool jumpStarted = false; 
 
-	public virtual void handleInput(Player player, Player.PlayerActions action) {
-		if (action == Player.PlayerActions.Run) {
-			player.currentFrameCount = 0; 
-			Logger.Log(GameSystems.Player, "switching to Run state");
-			player.state = new Run(); 
-		}
-	}
+	public virtual void handleInput(Player player, Player.PlayerActions action) {}
 
 	public virtual void update(Player player, float deltaTime) {
 		if (player.onGround && jumpStarted) {
 			player.state = new Idle(); 
 			return; 
-		}
+		} // because of this code the player keeps switching between jump and idle rn 
 
 		if (player.onGround && !jumpStarted) {
 			jumpStarted = true; 
@@ -164,6 +161,7 @@ public class Player {
 	
 	public IPlayerState state; 
 	public bool isDead = false; 
+	public bool onGround; 
 	public int direction = 1; // to flip the image  
 	public int gravityDirection = 1; // 1 means gravity, -1 means anti-gravity
 	public int currentFrameCount; 
@@ -171,15 +169,15 @@ public class Player {
 	public float velocity;
 	public float jumpVelocity;
 	public float dy; 
-	public bool onGround; 
 	public float frameTimeCount;
-	public float gravitySwitchCount; 
+	public float gravitySwitchTimeCount; // cooldown time between switching gravity
 
 	public Vector2 position; 
 	public Vector2 size; 
 
 	public Dictionary<PlayerActions, int> stateFrameCount; 
 	public Dictionary<PlayerActions, Texture2D> stateTexture; 
+	public readonly (int X, int Y)[] collisionPoints; 
 
 	public Player() {
 		state = new Idle(); 
@@ -191,7 +189,7 @@ public class Player {
 		onGround = true;
 		jumpVelocity = 5f; 
 		scalePlayer = 3f;  
-		gravitySwitchCount = 0.3f; 
+		gravitySwitchTimeCount = 0.3f; 
 
 		stateFrameCount = new Dictionary<PlayerActions, int>(); 
 		stateFrameCount.Add(PlayerActions.Idle, 4); 
@@ -205,6 +203,13 @@ public class Player {
 		stateTexture.Add(PlayerActions.Run, LoadTexture(Path.Combine(Utils.basePath, "Assets", "characters", "cyborg", "Cyborg_run.png"))); 
 		stateTexture.Add(PlayerActions.Jump, LoadTexture(Path.Combine(Utils.basePath, "Assets", "characters", "cyborg", "Cyborg_jump.png"))); 
 		stateTexture.Add(PlayerActions.Death, LoadTexture(Path.Combine(Utils.basePath, "Assets", "characters", "cyborg", "Cyborg_death.png"))); 
+
+		collisionPoints = new (int X, int Y)[] {
+			(12, 0), (36, 0), // top face
+			(0, 12), (0, 36), // left face 
+			(48, 12), (48, 36), // right face 
+			(12, 48), (36, 48) // bottom face 
+		}; 
 		
 		Logger.Log(GameSystems.Player, "player is initialized"); 
 	}
@@ -212,9 +217,9 @@ public class Player {
 	public void onInput(object sender, PlayerActions e) {
 		switch (e) {
 			case PlayerActions.SwitchGravity:
-				if (gravitySwitchCount <= 0f) {
+				if (gravitySwitchTimeCount <= 0f) {
 					gravityDirection = -gravityDirection; 
-					gravitySwitchCount = 0.3f; 
+					gravitySwitchTimeCount = 0.3f; 
 					if (gravityDirection > 0) Logger.Log(GameSystems.Player, "normal gravity state");
 					else Logger.Log(GameSystems.Player, "anti-gravity state"); 
 				}
@@ -247,7 +252,7 @@ public class Player {
 		if (onGround) dy = 0f; 
 
 		frameTimeCount += deltaTime; 
-		gravitySwitchCount -= deltaTime; 
+		gravitySwitchTimeCount -= deltaTime; 
 		if (frameTimeCount >= Constants.frameTime) {
 			currentFrameCount++; 
 			frameTimeCount = 0f;

@@ -16,7 +16,7 @@ public static class InputHandler {
 			InputEvent?.Invoke(null, Player.PlayerActions.FaceLeft); 
 		}
 
-		if (IsKeyDown(KeyboardKey.S)) {
+		if (IsKeyDown(KeyboardKey.D)) {
 			InputEvent?.Invoke(null, Player.PlayerActions.FaceRight); 
 		}
 		

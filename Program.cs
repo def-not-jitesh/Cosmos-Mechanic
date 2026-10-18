@@ -18,7 +18,7 @@ public class CosmosMechanic {
 		// initialize objects 
 		Utils.init(); 
 		// Logger.Enable(GameSystems.Player); 
-		Logger.Enable(GameSystems.Renderer);
+		// Logger.Enable(GameSystems.Renderer);
 		Player player = new Player(); 
 		Map map = new Map(); 
 		map.LoadMap(Constants.Room.cockpit);

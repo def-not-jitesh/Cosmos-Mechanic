@@ -10,7 +10,7 @@ public static class Utils {
 	public static List<string> tilesetSourceFiles = new List<string>(); 
 
 	public static int screenWidth = 1920;
-       	public static int screenHeight = 1080; 	
+	public static int screenHeight = 1080; 	
 	
 	public static void init() {
 		roomMapSourceFile.Add(Constants.Room.cockpit, "cockpit.tmx"); 
