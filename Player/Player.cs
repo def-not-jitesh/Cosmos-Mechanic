@@ -1,5 +1,4 @@
-/* the player sprite is 48*48 pixels in size.
-there are 8 points defined on the player sprite for accurate penetration resolution. */
+/* the player sprite is 48*48 pixels in size. */
 
 using System; 
 using System.Numerics;
