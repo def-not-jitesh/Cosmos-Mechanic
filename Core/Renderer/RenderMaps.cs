@@ -23,15 +23,7 @@ using Game.Core;
 
 namespace Game.Render; 
 
-public class Map {
-
-	enum GeometryType {
-		Platform, 
-		Switch, 
-		Door, 
-		Lava,
-		Spike
-	}
+public class Renderer {
 
 	struct Tileset {
 		public int rows; 
@@ -44,14 +36,6 @@ public class Map {
 		public List<(int imageWidth, int imageHeight)> objectImageSizes; // size for every image in object tilesets
 	}; 
 
-	struct Geometry {
-		public int row; 
-		public int column; 
-		public int length; 
-		public int height; 
-		public GeometryType type;
-	}
-
 	// needed at the start of the game 
 	Dictionary<string, Tileset> sourceTilesetMap; 
 
@@ -59,19 +43,17 @@ public class Map {
     Dictionary<int, string> curGIDSourceMap; 	
 	List<int> curTilesetGIDs; 
 	XmlNode curRootNode; 
-	public static List<Geometry> curGeometry;
 
-	public Map() {
+	public Renderer() {
 		sourceTilesetMap = new Dictionary<string, Tileset>(); 
 		curGIDSourceMap = new Dictionary<int, string>(); 
 		curTilesetGIDs = new List<int>(); 
-		curGeometry = new List<Geometry>(); 
 
-		for (int sourceIndex = 0; sourceIndex < Utils.tilesetSourceFiles.Count; sourceIndex++) {
+		for (int sourceIndex = 0; sourceIndex < MapUtils.tilesetSourceFiles.Count; sourceIndex++) {
 			XmlDocument curDoc = new XmlDocument(); 
-			try { curDoc.Load(Path.Combine(Utils.basePath, "Assets", "Maps", Utils.tilesetSourceFiles[sourceIndex])); }
+			try { curDoc.Load(Path.Combine(Constants.basePath, "Assets", "Maps", MapUtils.tilesetSourceFiles[sourceIndex])); }
 			catch (System.IO.FileNotFoundException) {
-				Console.WriteLine(Utils.tilesetSourceFiles[sourceIndex] + ": file not found"); 
+				Console.WriteLine(MapUtils.tilesetSourceFiles[sourceIndex] + ": file not found"); 
 			}
 			
 			Tileset curTileset = new Tileset(); 
@@ -87,7 +69,7 @@ public class Map {
 					string trimmedSource = Regex.Replace(tilesetSource, @"^\.\./", ""); 
 					string[] object_parts = trimmedSource.Split('/');
 					object_parts = object_parts.Prepend("Assets").ToArray(); 
-					object_parts = object_parts.Prepend(Utils.basePath).ToArray(); 
+					object_parts = object_parts.Prepend(Constants.basePath).ToArray(); 
 
 					curTileset.objectImageTextures.Add(LoadTexture(Path.Combine(object_parts))); 
 					curTileset.objectImageSizes.Add((int.Parse(curRoot.ChildNodes[childIndex].ChildNodes[0].Attributes[1].Value), 
@@ -100,7 +82,7 @@ public class Map {
 				string trimmedSource = Regex.Replace(tilesetSource, @"^\.\./", ""); 
 				string[] tile_parts = trimmedSource.Split('/');
 			    tile_parts = tile_parts.Prepend("Assets").ToArray(); 
-				tile_parts = tile_parts.Prepend(Utils.basePath).ToArray();
+				tile_parts = tile_parts.Prepend(Constants.basePath).ToArray();
 
 				curTileset.texture = LoadTexture(Path.Combine(tile_parts)); 
 				for (int attrIndex = 0; attrIndex < curRoot.Attributes.Count; attrIndex++) {
@@ -117,12 +99,11 @@ public class Map {
 						case "columns":
 							curTileset.columns = int.Parse(curRoot.Attributes[attrIndex].Value);
 							break; 
-						
 					}
 				}
 			}
 
-			sourceTilesetMap.Add(Utils.tilesetSourceFiles[sourceIndex], curTileset); 
+			sourceTilesetMap.Add(MapUtils.tilesetSourceFiles[sourceIndex], curTileset); 
 		}
 
 		Logger.Log(GameSystems.Renderer, "all tilesets are loaded"); 
@@ -131,13 +112,13 @@ public class Map {
 	public void LoadMap(Constants.Room map) {
 		curGIDSourceMap.Clear(); 
 		curTilesetGIDs.Clear(); 
-		curGeometry.Clear(); 
+		CollisionUtils.ClearObjectBB(); 
 
-		string path = Path.Combine(Utils.basePath, "Assets", "Maps", Utils.roomMapSourceFile[map]); 
+		string path = Path.Combine(Constants.basePath, "Assets", "Maps", MapUtils.roomMapSourceFile[map]); 
 		XmlDocument doc = new XmlDocument(); 
 		try { doc.Load(path); }
 		catch (System.IO.FileNotFoundException) {
-			Console.WriteLine(Utils.roomMapSourceFile[map] + ": file not found"); 
+			Console.WriteLine(MapUtils.roomMapSourceFile[map] + ": file not found"); 
 		}
 		
 		curRootNode = doc.DocumentElement; 
@@ -150,7 +131,7 @@ public class Map {
 			}
 		}
 
-		Logger.Log(GameSystems.Renderer, $"{Utils.roomMapSourceFile[map]} is the current loaded map");
+		Logger.Log(GameSystems.Renderer, $"{MapUtils.roomMapSourceFile[map]} is the current loaded map");
 
 		loadMapGeometry(); 
 	}
@@ -165,7 +146,7 @@ public class Map {
 		}
 
 		XmlDocument geometryDoc = new XmlDocument(); 
-		try { geometryDoc.Load(Path.Combine(Utils.basePath, "Assets", "MapGeometry", source)); } 
+		try { geometryDoc.Load(Path.Combine(Constants.basePath, "Assets", "MapGeometry", source)); } 
 		catch (System.IO.FileNotFoundException) {
 			Console.WriteLine(source + ": file not found"); 
 		}
@@ -173,58 +154,60 @@ public class Map {
 		XmlNode rootNode = geometryDoc.DocumentElement; 
 
 		for (int childIndex = 0; childIndex < rootNode.ChildNodes.Count; childIndex++) {
-			Geometry geometry = new Geometry(); 
             // the attributes are always in the same order for a geometry 
-			if (rootNode.ChildNodes[childIndex].Attributes[0].Value == "platform") {
-				geometry.type = GeometryType.Platform;
-				int tileNumber = int.Parse(rootNode.ChildNodes[childIndex].Attributes[1].Value); 
-				geometry.column = tileNumber % Constants.tileCountRow; 
-				geometry.row = tileNumber / Constants.tileCountRow; 
-				geometry.length = int.Parse(rootNode.ChildNodes[childIndex].Attributes[2].Value); 
-				geometry.height = int.Parse(rootNode.ChildNodes[childIndex].Attributes[3].Value); 
+			// each geometry will be assigned a bounding box
+			string geometryType = rootNode.ChildNodes[childIndex].Attributes[0].Value;
+			int tileNumber = int.Parse(rootNode.ChildNodes[childIndex].Attributes[1].Value); 
+			float x = (tileNumber % Constants.tileCountRow) * MapUtils.ScreenWidth/Constants.tileCountRow; 
+			float y = (tileNumber / Constants.tileCountRow) * MapUtils.ScreenHeight/Constants.tileCountColumn; 
+			int length = int.Parse(rootNode.ChildNodes[childIndex].Attributes[2].Value); 
+			int height = int.Parse(rootNode.ChildNodes[childIndex].Attributes[3].Value); 
+
+			switch (geometryType) {
+				// access objectBB
+				case "Platform":
+					CollisionUtils.ObjectBB[CollisionUtils.CollisionObjects.Platform].Add(
+						new Rectangle(x, y, length * MapUtils.ScreenWidth/Constants.tileCountRow,
+							height * MapUtils.ScreenHeight/Constants.tileCountColumn)
+					);
+					break;
+				case "Switch":
+					CollisionUtils.ObjectBB[CollisionUtils.CollisionObjects.Switch].Add(
+						new Rectangle(x, y + MapUtils.ScreenHeight/Constants.tileCountColumn - height,
+						length, height)
+					);
+					break; 
+				case "Door":
+					CollisionUtils.ObjectBB[CollisionUtils.CollisionObjects.Switch].Add(
+						new Rectangle(x, y + MapUtils.ScreenHeight/Constants.tileCountColumn - height,
+						length, height)
+					);
+					break; 
+				case "Spike":
+					CollisionUtils.ObjectBB[CollisionUtils.CollisionObjects.Switch].Add(
+						new Rectangle(x, y + MapUtils.ScreenHeight/Constants.tileCountColumn - height,
+						length, height)
+					);
+					break; 
+				case "Lava":
+					CollisionUtils.ObjectBB[CollisionUtils.CollisionObjects.Switch].Add(
+						new Rectangle(x, y + MapUtils.ScreenHeight/Constants.tileCountColumn - height,
+						length, height)
+					);
+					break; 
 			}
-
-			if (rootNode.ChildNodes[childIndex].Attributes[0].Value == "object") {
-				switch (rootNode.ChildNodes[childIndex].Attributes[1].Value) {
-					case "switch":
-						geometry.type = GeometryType.Switch;
-						break; 
-					case "door":
-						geometry.type = GeometryType.Door;
-						break; 
-					case "spike":
-						geometry.type = GeometryType.Spike;
-						break; 
-					case "lava":
-						geometry.type = GeometryType.Lava;
-						break; 
-				}
-
-				int tileNumber = int.Parse(rootNode.ChildNodes[childIndex].Attributes[2].Value); 
-				geometry.column = tileNumber % Constants.tileCountRow; 
-				geometry.row = tileNumber / Constants.tileCountRow; 
-				geometry.length = int.Parse(rootNode.ChildNodes[childIndex].Attributes[3].Value); 
-				geometry.height = int.Parse(rootNode.ChildNodes[childIndex].Attributes[4].Value); 
-			}
-
-			curGeometry.Add(geometry); 
 		}
 
 		Logger.Log(GameSystems.Renderer, $"geometry for {source} is loaded"); 
 	}
 
 	void renderGeometry() {
-		for (int geometryIndex = 0; geometryIndex < curGeometry.Count; geometryIndex++) {
-			if (curGeometry[geometryIndex].type == GeometryType.Platform) {
-				DrawRectangle(curGeometry[geometryIndex].column * Utils.screenWidth/Constants.tileCountRow,
-				curGeometry[geometryIndex].row * Utils.screenHeight/Constants.tileCountColumn, 
-				curGeometry[geometryIndex].length * Utils.screenWidth/Constants.tileCountRow, 
-				curGeometry[geometryIndex].height * Utils.screenHeight/Constants.tileCountColumn, Color.Red); 
-
-			} else {
-				DrawRectangle(curGeometry[geometryIndex].column * Utils.screenWidth/Constants.tileCountRow, 
-				(curGeometry[geometryIndex].row * Utils.screenHeight/Constants.tileCountColumn) + Utils.screenHeight/Constants.tileCountColumn - curGeometry[geometryIndex].height,
-				curGeometry[geometryIndex].length, curGeometry[geometryIndex].height, Color.Red);
+		foreach (var geometryType in CollisionUtils.ObjectBB) {
+			for (int geometry = 0; geometry < geometryType.Value.Count; geometry++) {
+				DrawRectangle((int)CollisionUtils.ObjectBB[geometryType.Key][geometry].X, 
+				(int)CollisionUtils.ObjectBB[geometryType.Key][geometry].Y, 
+				(int)CollisionUtils.ObjectBB[geometryType.Key][geometry].Width, 
+				(int)CollisionUtils.ObjectBB[geometryType.Key][geometry].Height, Color.Red); 
 			}
 		}
 	}
@@ -267,18 +250,18 @@ public class Map {
 										rowTileset * sourceTilesetMap[curGIDSourceMap[curCellGID]].tileheight,
 									       	sourceTilesetMap[curGIDSourceMap[curCellGID]].tilewidth, 
 										sourceTilesetMap[curGIDSourceMap[curCellGID]].tileheight),
-									new Rectangle(colScreen * Utils.screenWidth/Constants.tileCountRow, 
-										rowScreen * Utils.screenHeight/Constants.tileCountColumn, 
-										Utils.screenWidth/Constants.tileCountRow, 
-										Utils.screenHeight/Constants.tileCountColumn), 
+									new Rectangle(colScreen * MapUtils.ScreenWidth/Constants.tileCountRow, 
+										rowScreen * MapUtils.ScreenHeight/Constants.tileCountColumn, 
+										MapUtils.ScreenWidth/Constants.tileCountRow, 
+										MapUtils.ScreenHeight/Constants.tileCountColumn), 
 									new Vector2(0, 0), 
 									0f, 
 									Color.White);
 							
 						} else {
 							
-							float destX = colScreen * Utils.screenWidth/Constants.tileCountRow; 
-							float destY = (rowScreen * Utils.screenHeight/Constants.tileCountColumn) + Utils.screenHeight/Constants.tileCountColumn - sourceTilesetMap[curGIDSourceMap[curCellGID]].objectImageSizes[cell].imageHeight; 
+							float destX = colScreen * MapUtils.ScreenWidth/Constants.tileCountRow; 
+							float destY = (rowScreen * MapUtils.ScreenHeight/Constants.tileCountColumn) + MapUtils.ScreenHeight/Constants.tileCountColumn - sourceTilesetMap[curGIDSourceMap[curCellGID]].objectImageSizes[cell].imageHeight; 
 
 							DrawTexturePro(sourceTilesetMap[curGIDSourceMap[curCellGID]].objectImageTextures[cell], 
 								new Rectangle(0f, 0f,

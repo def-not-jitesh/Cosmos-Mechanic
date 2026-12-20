@@ -9,31 +9,29 @@ using Game.Character;
 
 public class CosmosMechanic {
 
-	private bool playerDead = false; 
-
 	public static void Main() {
-		InitWindow(Utils.screenWidth, Utils.screenHeight, "cosmos mechanic"); 
+		InitWindow(MapUtils.ScreenWidth, MapUtils.ScreenHeight, "cosmos mechanic"); 
 		SetTargetFPS(60); 
+		Logger.Enable(GameSystems.Player); 
+		Logger.Enable(GameSystems.Renderer);
+		Logger.Enable(GameSystems.CollisionSystem); 
+		Logger.Enable(GameSystems.InputHandler); 
 
 		// initialize objects 
-		Utils.init(); 
-		// Logger.Enable(GameSystems.Player); 
-		// Logger.Enable(GameSystems.Renderer);
+		MapUtils.Init();
+		CollisionUtils.Init();
+		InputHandler PlayerInputHandler = new InputHandler(); 
 		Player player = new Player(); 
-		Map map = new Map(); 
+		Renderer map = new Renderer(); 
 		map.LoadMap(Constants.Room.cockpit);
 
-		// subscribe to events 
-		InputHandler.InputEvent += player.onInput; 
-		
-		while (!WindowShouldClose() && !player.isDead) {
+		while (!WindowShouldClose() && !player.IsDead) {
 			float deltaTime = GetFrameTime();
 			BeginDrawing(); 
 			ClearBackground(Color.Black); 
 			
-			InputHandler.update(); 
 			map.update(); 
-			player.update(deltaTime); 
+			player.Update(deltaTime, PlayerInputHandler); 
 
 			EndDrawing(); 
 		}

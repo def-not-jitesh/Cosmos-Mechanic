@@ -1,0 +1,287 @@
+using System;
+using System.Numerics;
+using System.Collections.Generic;
+using System.IO;
+using Raylib_cs;
+using static Raylib_cs.Raylib;
+
+using Game.Utility;
+using Game.Core;
+
+namespace Game.Character;
+
+public interface IPlayerState {
+    void Enter(Player p, Player.PlayerAction action);
+    void HandleInput(Player p, Player.PlayerAction action);
+    void Update(Player p, float deltaTime);
+    void Exit();
+}
+
+public sealed class Idle : IPlayerState {
+    public void Enter(Player p, Player.PlayerAction action) {
+        Logger.Log(GameSystems.Player, "entered idle state");
+        p.CurrentFrameCount = 0;
+    }
+
+    public void HandleInput(Player p, Player.PlayerAction action) {
+        switch (action) {
+            case Player.PlayerAction.FaceLeft:
+            case Player.PlayerAction.FaceRight:
+                p.ChangeState(new Run(), action);
+                break;
+
+            case Player.PlayerAction.Jump:
+                p.ChangeState(new Jump(), action);
+                break;
+
+            case Player.PlayerAction.Idle:
+            case Player.PlayerAction.SwitchGravity:
+                break;
+        }
+    }
+
+    public void Update(Player p, float deltaTime) {
+        p.DrawCurrentFrame(Player.PlayerState.Idle);
+    }
+
+    public void Exit() {
+        Logger.Log(GameSystems.Player, "leaving idle state");
+    }
+}
+
+public sealed class Run : IPlayerState {
+    public void Enter(Player p, Player.PlayerAction action) {
+        p.CurrentFrameCount = 0;
+        SetDirection(p, action);
+        Logger.Log(GameSystems.Player,
+            p.HorizontalDirection < 0 ? "entered running state, facing left" : "entered running state, facing right");
+    }
+
+    public void HandleInput(Player p, Player.PlayerAction action) {
+        switch (action) {
+            case Player.PlayerAction.FaceLeft:
+            case Player.PlayerAction.FaceRight:
+                SetDirection(p, action);
+                break;
+
+            case Player.PlayerAction.Jump:
+                p.ChangeState(new Jump(), action);
+                break;
+
+            case Player.PlayerAction.Idle:
+                p.ChangeState(new Idle(), action);
+                break;
+
+            case Player.PlayerAction.SwitchGravity:
+                break;
+        }
+    }
+
+    public void Update(Player p, float deltaTime) {
+        CollisionSystem.detectCollisionWithWorldObjects(p);
+        p.DrawCurrentFrame(Player.PlayerState.Run);
+    }
+
+    public void Exit() {
+        Logger.Log(GameSystems.Player, "leaving running state");
+    }
+
+    private static void SetDirection(Player p, Player.PlayerAction action) {
+        if (action == Player.PlayerAction.FaceLeft)
+            p.HorizontalDirection = -1;
+        else if (action == Player.PlayerAction.FaceRight)
+            p.HorizontalDirection = 1;
+    }
+}
+
+public sealed class Jump : IPlayerState {
+    public void Enter(Player p, Player.PlayerAction action) {
+        p.CurrentFrameCount = 0;
+
+        // launch opposite to the current gravity direction.
+        p.VelocityVertical = -p.JumpSpeed * p.GravityDirection;
+        p.OnGround = false;
+
+        Logger.Log(GameSystems.Player, "entered jump state");
+    }
+
+    public void HandleInput(Player p, Player.PlayerAction action) {
+        // allow horizontal direction changes while airborne.
+        if (action == Player.PlayerAction.FaceLeft)
+            p.HorizontalDirection = -1;
+        else if (action == Player.PlayerAction.FaceRight)
+            p.HorizontalDirection = 1;
+    }
+
+    public void Update(Player p, float deltaTime) {
+        // Player.Update performs physics and collision before this state update.
+        if (p.OnGround) {
+            p.ChangeState(new Idle(), Player.PlayerAction.Idle);
+            return;
+        }
+
+        p.DrawCurrentFrame(Player.PlayerState.Jump);
+    }
+
+    public void Exit() {
+        Logger.Log(GameSystems.Player, "leaving jump state");
+    }
+}
+
+public sealed class Player {
+    public enum PlayerAction {
+        Idle,
+        Jump,
+        FaceLeft,
+        FaceRight,
+        SwitchGravity
+    }
+
+    public enum PlayerState {
+        Idle,
+        Run,
+        Jump,
+        Death
+    }
+
+    public PlayerState State { get; private set; }
+    public IPlayerState StateObject { get; private set; }
+
+    public bool IsDead { get; set; }
+    public bool OnGround { get; set; }
+    public int CurrentFrameCount { get; set; }
+
+    public float SpeedHorizontal { get; set; } 
+    public float VelocityHorizontal { get; set; } // can be either SpeedHorizontal or 0
+    public float VelocityVertical { get; set; } // can be anything because player accelerates in Y direction
+    public float JumpSpeed { get; set; }
+
+    public int HorizontalDirection { get; set; }
+    public int GravityDirection { get; private set; }
+
+    public float ScalePlayer { get; set; }
+    public float FrameTimeCount { get; private set; }
+    private float gravitySwitchCooldown;
+    private const float GravitySwitchCooldownDuration = 0.3f;
+
+    public Vector2 Position { get; set; }
+    public Vector2 Size { get; set; }
+
+    public Dictionary<PlayerState, int> StateFrameCount { get; }
+    public Dictionary<PlayerState, Texture2D> StateTexture { get; }
+
+    public Rectangle PlayerBB => 
+        new Rectangle(Position.X, Position.Y, Size.X * ScalePlayer, Size.Y * ScalePlayer); 
+
+    public Player() {
+        StateObject = new Idle();
+        State = PlayerState.Idle;
+
+        SpeedHorizontal = 300f;
+        VelocityHorizontal = 0f;
+        VelocityVertical = 0f;
+        JumpSpeed = 600f;
+
+        HorizontalDirection = 1;
+        GravityDirection = 1;
+
+        Position = new Vector2(100f, 100f);
+        Size = new Vector2(48f, 48f);
+        ScalePlayer = 3f;
+
+        gravitySwitchCooldown = 0f;
+
+        OnGround = false;
+
+        StateFrameCount = new Dictionary<PlayerState, int> {
+            [PlayerState.Idle] = 4,
+            [PlayerState.Run] = 6,
+            [PlayerState.Jump] = 4,
+            [PlayerState.Death] = 6
+        };
+
+        StateTexture = new Dictionary<PlayerState, Texture2D>();
+
+        string characterPath = Path.Combine(Constants.basePath, "Assets", "characters", "cyborg");
+        Logger.Log(GameSystems.Player, characterPath);
+
+        StateTexture.Add(PlayerState.Idle, LoadTexture(Path.Combine(characterPath, "Cyborg_idle.png")));
+        StateTexture.Add(PlayerState.Run, LoadTexture(Path.Combine(characterPath, "Cyborg_run.png")));
+        StateTexture.Add(PlayerState.Jump, LoadTexture(Path.Combine(characterPath, "Cyborg_jump.png")));
+        StateTexture.Add(PlayerState.Death, LoadTexture(Path.Combine(characterPath, "Cyborg_death.png")));
+
+        Logger.Log(GameSystems.Player, "player is initialized");
+    }
+
+    public void ChangeState(IPlayerState nextState, PlayerAction action) {
+        if (nextState == null)
+            throw new ArgumentNullException(nameof(nextState));
+
+        StateObject?.Exit();
+        StateObject = nextState;
+        if (action == PlayerAction.Idle) State = PlayerState.Idle;
+        if (action == PlayerAction.FaceLeft || action == PlayerAction.FaceRight) State = PlayerState.Run;
+        if (action == PlayerAction.Jump) State = PlayerState.Jump;
+        StateObject.Enter(this, action);
+    }
+
+    public void OnInput(PlayerAction action) {
+        if (action == PlayerAction.SwitchGravity) {
+            if (gravitySwitchCooldown <= 0f) {
+                GravityDirection *= -1;
+                gravitySwitchCooldown = GravitySwitchCooldownDuration;
+
+                OnGround = false;
+
+                Logger.Log(GameSystems.Player, GravityDirection > 0 ? "normal gravity state" : "anti-gravity state");
+            }
+
+            return;
+        }
+
+        StateObject.HandleInput(this, action);
+    }
+
+    public void Update(float deltaTime, InputHandler inputHandler) {
+        foreach (var command in inputHandler.Update()) {
+            command.execute(this);
+        }
+
+        // input should be checked inside the player 
+        if (deltaTime <= 0f) {
+            StateObject.Update(this, deltaTime);
+            return;
+        }
+
+        gravitySwitchCooldown = Math.Max(0f, gravitySwitchCooldown - deltaTime);
+
+        VelocityVertical += Constants.gravity * GravityDirection * deltaTime;
+        Position += new Vector2(VelocityHorizontal * HorizontalDirection * deltaTime, 
+            VelocityVertical * deltaTime);
+
+        OnGround = false;
+        CollisionSystem.detectCollisionWithWorldObjects(this);
+
+        if (OnGround) VelocityVertical = 0f;
+
+        FrameTimeCount += deltaTime;
+        while (FrameTimeCount >= Constants.frameTime) {
+            CurrentFrameCount++;
+            FrameTimeCount -= Constants.frameTime;
+        } // just being precise with FrameTimeCount and not setting it to 0 
+
+        StateObject.Update(this, deltaTime);
+
+        VelocityHorizontal = 0f;
+    }
+
+    public void DrawCurrentFrame(PlayerState state) {
+        int frameCount = StateFrameCount[state];
+        int frame = frameCount > 0 ? CurrentFrameCount % frameCount : 0;
+
+        Rectangle source = new Rectangle(frame * Size.X, 0f, HorizontalDirection * Size.X, GravityDirection * Size.Y);
+        Rectangle destination = new Rectangle(Position.X, Position.Y, Size.X * ScalePlayer, Size.Y * ScalePlayer);
+
+        DrawTexturePro(StateTexture[state], source, destination, new Vector2(0f, 0f), 0f, Color.White);
+    }
+}

@@ -8,10 +8,10 @@
 <!-- 32nd row, 51st tile, length and height depend on image (door) -->
 
 <map> 
-    <geometry type="platform" tile="154" length="20" height="2"/>
-    <geometry type="platform" tile="1039" length="17" height="2"/>
-    <geometry type="platform" tile="1861" length="19" height="2"/>
-    <geometry type="platform" tile="1904" length="7" height="2"/>
-    <geometry type="object" objectType="switch" tile="597" length="72" height="257"/>
-    <geometry type="object" objectType="door" tile="1911" length="280" height="464"/>
+    <geometry type="Platform" tile="154" length="20" height="2"/>
+    <geometry type="Platform" tile="1039" length="17" height="2"/>
+    <geometry type="Platform" tile="1861" length="19" height="2"/>
+    <geometry type="Platform" tile="1904" length="7" height="2"/>
+    <geometry type="Switch" tile="597" length="72" height="257"/>
+    <geometry type="Door" tile="1911" length="280" height="464"/>
 </map> 

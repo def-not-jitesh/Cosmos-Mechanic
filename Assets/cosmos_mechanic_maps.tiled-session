@@ -1,8 +1,8 @@
 {
     "activeFile": "Maps/cockpit.tmx",
     "expandedProjectPaths": [
-        ".",
-        "Maps"
+        "Maps",
+        "."
     ],
     "fileStates": {
         "Maps/cockpit.tmx": {
@@ -10,7 +10,7 @@
             "selectedLayer": 2,
             "viewCenter": {
                 "x": 1024.0530460008288,
-                "y": 608.7028595109822
+                "y": 609.4985495234148
             }
         },
         "Maps/objects_cosmos_mechanic.tsx": {

@@ -5,13 +5,17 @@ namespace Game.Core;
 
 public enum GameSystems {
     Player, 
-    Renderer
+    Renderer,
+    InputHandler,
+    CollisionSystem
 }
 
 public static class Logger {
     public static Dictionary<GameSystems, bool> logSystem = new Dictionary<GameSystems, bool> {
         {GameSystems.Renderer, false}, 
         {GameSystems.Player, false},  
+        {GameSystems.InputHandler, false},  
+        {GameSystems.CollisionSystem, false},  
     }; 
 
     public static void Log(GameSystems system, string message) {
