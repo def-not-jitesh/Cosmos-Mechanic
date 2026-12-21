@@ -27,7 +27,6 @@ public class JumpCommand : Command {
 public class RunCommand : Command {
 	public bool RunRight = true;
 	public override void execute(Player p) {
-		p.VelocityHorizontal = p.SpeedHorizontal;
 		if (RunRight) p.OnInput(Player.PlayerAction.FaceRight);
 		else p.OnInput(Player.PlayerAction.FaceLeft);
 	}

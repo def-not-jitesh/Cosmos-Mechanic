@@ -5,6 +5,13 @@ using System;
 using System.Collections.Generic; 
 using Raylib_cs;
 
+/* TODO:
+1) introduce a map which stores the state of every object on the map, 
+except platforms.
+2) the state should be stored in a struct, and kept in the exact order how 
+objects are kept in ObjectBB
+*/
+
 namespace Game.Utility; 
 
 public static class CollisionUtils {

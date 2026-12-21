@@ -7,9 +7,8 @@ public static class Constants {
 	public const int tileCountRow = 60; 
 	public const int tileCountColumn = 34; 
 
-	public const float gravity = 1000f;
-	public const float fallGravity = 200f; 
-	public const float frameTime = 0.05f; 
+	public const float gravity = 2000f;
+	public const float frameTime = 0.08f; 
 
 	public static string basePath = AppContext.BaseDirectory; 
 

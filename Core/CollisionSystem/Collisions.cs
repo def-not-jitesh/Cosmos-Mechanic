@@ -7,6 +7,10 @@ using Game.Utility;
 using Game.Render; 
 using Game.Character; 
 
+/* TODO: 
+1) notify the renderer if player collides with a switch,
+*/
+
 namespace Game.Core; 
 
 public static class CollisionSystem {
@@ -42,7 +46,7 @@ public static class CollisionSystem {
                         float push = playerAbove ? -overlap.Height : overlap.Height;
                         p.Position += new Vector2(0f, push);
                         if (push * p.GravityDirection < 0f) p.OnGround = true;
-                        p.VelocityVertical = 0f;
+                        // p.VelocityVertical = 0f;
                     } else {
                         // going left or right 
                         bool playerLeft = p.PlayerBB.X < geometryType.Value[geometry].X;

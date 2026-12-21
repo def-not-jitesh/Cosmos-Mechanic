@@ -27,6 +27,7 @@ public sealed class Idle : IPlayerState {
         switch (action) {
             case Player.PlayerAction.FaceLeft:
             case Player.PlayerAction.FaceRight:
+                p.VelocityHorizontal = p.SpeedHorizontal;
                 p.ChangeState(new Run(), action);
                 break;
 
@@ -61,6 +62,7 @@ public sealed class Run : IPlayerState {
         switch (action) {
             case Player.PlayerAction.FaceLeft:
             case Player.PlayerAction.FaceRight:
+                p.VelocityHorizontal = p.SpeedHorizontal;
                 SetDirection(p, action);
                 break;
 
@@ -78,8 +80,8 @@ public sealed class Run : IPlayerState {
     }
 
     public void Update(Player p, float deltaTime) {
-        CollisionSystem.detectCollisionWithWorldObjects(p);
-        p.DrawCurrentFrame(Player.PlayerState.Run);
+        if (p.OnGround) p.DrawCurrentFrame(Player.PlayerState.Run);
+        else p.DrawCurrentFrame(Player.PlayerState.Idle);
     }
 
     public void Exit() {
@@ -107,10 +109,13 @@ public sealed class Jump : IPlayerState {
 
     public void HandleInput(Player p, Player.PlayerAction action) {
         // allow horizontal direction changes while airborne.
-        if (action == Player.PlayerAction.FaceLeft)
+        if (action == Player.PlayerAction.FaceLeft) {
             p.HorizontalDirection = -1;
-        else if (action == Player.PlayerAction.FaceRight)
+            p.VelocityHorizontal = p.SpeedHorizontal;
+        } else if (action == Player.PlayerAction.FaceRight) {
             p.HorizontalDirection = 1;
+            p.VelocityHorizontal = p.SpeedHorizontal;
+        }
     }
 
     public void Update(Player p, float deltaTime) {
@@ -150,19 +155,18 @@ public sealed class Player {
     public bool IsDead { get; set; }
     public bool OnGround { get; set; }
     public int CurrentFrameCount { get; set; }
-
-    public float SpeedHorizontal { get; set; } 
+    
+    private const float MaxVerticalVelocity = 1000f;
+    public float SpeedHorizontal { get; private set; } 
     public float VelocityHorizontal { get; set; } // can be either SpeedHorizontal or 0
     public float VelocityVertical { get; set; } // can be anything because player accelerates in Y direction
-    public float JumpSpeed { get; set; }
+    public float JumpSpeed { get; private set; }
 
     public int HorizontalDirection { get; set; }
     public int GravityDirection { get; private set; }
 
     public float ScalePlayer { get; set; }
     public float FrameTimeCount { get; private set; }
-    private float gravitySwitchCooldown;
-    private const float GravitySwitchCooldownDuration = 0.3f;
 
     public Vector2 Position { get; set; }
     public Vector2 Size { get; set; }
@@ -177,7 +181,7 @@ public sealed class Player {
         StateObject = new Idle();
         State = PlayerState.Idle;
 
-        SpeedHorizontal = 300f;
+        SpeedHorizontal = 400f;
         VelocityHorizontal = 0f;
         VelocityVertical = 0f;
         JumpSpeed = 600f;
@@ -188,8 +192,6 @@ public sealed class Player {
         Position = new Vector2(100f, 100f);
         Size = new Vector2(48f, 48f);
         ScalePlayer = 3f;
-
-        gravitySwitchCooldown = 0f;
 
         OnGround = false;
 
@@ -227,10 +229,8 @@ public sealed class Player {
 
     public void OnInput(PlayerAction action) {
         if (action == PlayerAction.SwitchGravity) {
-            if (gravitySwitchCooldown <= 0f) {
+            if (OnGround) {
                 GravityDirection *= -1;
-                gravitySwitchCooldown = GravitySwitchCooldownDuration;
-
                 OnGround = false;
 
                 Logger.Log(GameSystems.Player, GravityDirection > 0 ? "normal gravity state" : "anti-gravity state");
@@ -247,15 +247,8 @@ public sealed class Player {
             command.execute(this);
         }
 
-        // input should be checked inside the player 
-        if (deltaTime <= 0f) {
-            StateObject.Update(this, deltaTime);
-            return;
-        }
-
-        gravitySwitchCooldown = Math.Max(0f, gravitySwitchCooldown - deltaTime);
-
         VelocityVertical += Constants.gravity * GravityDirection * deltaTime;
+        VelocityVertical = Math.Clamp(VelocityVertical, -MaxVerticalVelocity, MaxVerticalVelocity);
         Position += new Vector2(VelocityHorizontal * HorizontalDirection * deltaTime, 
             VelocityVertical * deltaTime);
 
@@ -273,6 +266,7 @@ public sealed class Player {
         StateObject.Update(this, deltaTime);
 
         VelocityHorizontal = 0f;
+        // player pressing A or D, will automatically set VelocityHorizontal 
     }
 
     public void DrawCurrentFrame(PlayerState state) {

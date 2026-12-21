@@ -9,6 +9,13 @@
 	maybe what kind of tileset or asset it uses has some significance in the future, 
 	which is why every geometry has a GeometryType field. */
 
+/* TODO: 
+1) seperate out static rendering and dynamic rendering
+2) swap out textures for the switch and its door when the player
+	interacts with the switch 
+3) loadMapGeometry() should also populate the object state map
+*/
+
 using System; 
 using System.Collections.Generic;
 using System.Xml; 
@@ -42,7 +49,7 @@ public class Renderer {
 	// changed after a new map is loaded
     Dictionary<int, string> curGIDSourceMap; 	
 	List<int> curTilesetGIDs; 
-	XmlNode curRootNode; 
+	XmlNode curRootNode; // root node of the current map .tmx file 
 
 	public Renderer() {
 		sourceTilesetMap = new Dictionary<string, Tileset>(); 
