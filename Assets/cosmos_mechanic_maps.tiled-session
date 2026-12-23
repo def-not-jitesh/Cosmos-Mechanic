@@ -7,10 +7,10 @@
     "fileStates": {
         "Maps/cockpit.tmx": {
             "scale": 0.6283854166666667,
-            "selectedLayer": 2,
+            "selectedLayer": 0,
             "viewCenter": {
-                "x": 1024.0530460008288,
-                "y": 609.4985495234148
+                "x": 930.957314546208,
+                "y": 664.401160381268
             }
         },
         "Maps/objects_cosmos_mechanic.tsx": {
@@ -34,9 +34,11 @@
             "scaleInEditor": 1
         }
     },
+    "last.exportedFilePath": "/home/A/documents/game_dev/cosmos_mechanic/Assets/Maps",
     "last.externalTilesetPath": "/home/A/documents/game_dev/cosmos_mechanic/Assets/Maps",
     "last.imagePath": "/home/A/documents/game_dev/cosmos_mechanic/Assets/tiles/png",
     "map.height": 34,
+    "map.lastUsedExportFilter": "All Files (*)",
     "map.lastUsedFormat": "tmx",
     "map.width": 60,
     "openFiles": [

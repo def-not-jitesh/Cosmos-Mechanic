@@ -139,7 +139,8 @@ public sealed class Player {
         Jump,
         FaceLeft,
         FaceRight,
-        SwitchGravity
+        SwitchGravity,
+        Interact
     }
 
     public enum PlayerState {
@@ -149,6 +150,9 @@ public sealed class Player {
         Death
     }
 
+    private const float MaxVerticalVelocity = 2000f;
+    private const float InteractCoolDown = 0.5f;
+
     public PlayerState State { get; private set; }
     public IPlayerState StateObject { get; private set; }
 
@@ -156,8 +160,7 @@ public sealed class Player {
     public bool OnGround { get; set; }
     public int CurrentFrameCount { get; set; }
     
-    private const float MaxVerticalVelocity = 1000f;
-    public float SpeedHorizontal { get; private set; } 
+    public float SpeedHorizontal { get; set; } 
     public float VelocityHorizontal { get; set; } // can be either SpeedHorizontal or 0
     public float VelocityVertical { get; set; } // can be anything because player accelerates in Y direction
     public float JumpSpeed { get; private set; }
@@ -167,6 +170,7 @@ public sealed class Player {
 
     public float ScalePlayer { get; set; }
     public float FrameTimeCount { get; private set; }
+    public float InteractTimeCount { get; private set; }
 
     public Vector2 Position { get; set; }
     public Vector2 Size { get; set; }
@@ -175,7 +179,7 @@ public sealed class Player {
     public Dictionary<PlayerState, Texture2D> StateTexture { get; }
 
     public Rectangle PlayerBB => 
-        new Rectangle(Position.X, Position.Y, Size.X * ScalePlayer, Size.Y * ScalePlayer); 
+        new Rectangle(Position.X, Position.Y, (Size.X-1f) * ScalePlayer, Size.Y * ScalePlayer); 
 
     public Player() {
         StateObject = new Idle();
@@ -239,6 +243,23 @@ public sealed class Player {
             return;
         }
 
+        if (action == PlayerAction.Interact && InteractTimeCount >= InteractCoolDown) {
+            // right now, player can only interact with switches 
+            /* maybe later we can ask the collision system which object is the 
+            player colliding with, which would be the object the player wants 
+            to interact with */
+
+            (bool pressed, bool opened) ret = 
+                CollisionSystem.DetectCollisionWithSwitches(this); 
+
+            if (ret.pressed) {
+                if (ret.opened) Logger.Log(GameSystems.Player, "player opened a door");
+                else Logger.Log(GameSystems.Player, "player closed a door");
+            }
+
+            InteractTimeCount = 0f;
+        }
+
         StateObject.HandleInput(this, action);
     }
 
@@ -253,7 +274,7 @@ public sealed class Player {
             VelocityVertical * deltaTime);
 
         OnGround = false;
-        CollisionSystem.detectCollisionWithWorldObjects(this);
+        CollisionSystem.DetectCollisionWithWorldObjects(this);
 
         if (OnGround) VelocityVertical = 0f;
 
@@ -262,6 +283,8 @@ public sealed class Player {
             CurrentFrameCount++;
             FrameTimeCount -= Constants.frameTime;
         } // just being precise with FrameTimeCount and not setting it to 0 
+
+        InteractTimeCount += deltaTime;
 
         StateObject.Update(this, deltaTime);
 

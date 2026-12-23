@@ -44,6 +44,12 @@ public class IdleCommand : Command {
 	}
 }
 
+public class InteractCommand : Command {
+	public override void execute(Player p) {
+		p.OnInput(Player.PlayerAction.Interact);
+	}
+}
+
 public class InputHandler {
 	
 	struct InputButtons {
@@ -51,6 +57,7 @@ public class InputHandler {
 		public KeyboardKey RunLeftButton;
 		public KeyboardKey RunRightButton; 
 		public KeyboardKey SwitchGravityButton;
+		public KeyboardKey InteractButton;
 	}; // player is able to map different maps to these inputs 
 
 	InputButtons Buttons;
@@ -58,19 +65,23 @@ public class InputHandler {
 	RunCommand CRun; 
 	SwitchGravityCommand CSwitchGravity;
 	IdleCommand CIdle;
+	InteractCommand CInteract;
+
 	List<Command> commands;
 
 	public InputHandler() {
 		Buttons = new InputButtons(); 
-		Buttons.JumpButton = KeyboardKey.Space;
+		Buttons.JumpButton = KeyboardKey.W;
 		Buttons.SwitchGravityButton = KeyboardKey.Q;
 		Buttons.RunLeftButton = KeyboardKey.A;
 		Buttons.RunRightButton = KeyboardKey.D;
+		Buttons.InteractButton = KeyboardKey.I;
 
 		CJump = new JumpCommand();  
 		CRun = new RunCommand();  
 		CSwitchGravity = new SwitchGravityCommand();  
 		CIdle = new IdleCommand();
+		CInteract = new InteractCommand();
 
 		commands = new List<Command>();
 
@@ -81,25 +92,30 @@ public class InputHandler {
 		commands.Clear();
 
 		if (IsKeyDown(Buttons.RunLeftButton)) {
-			Logger.Log(GameSystems.InputHandler, "RunLeftButton pressed");
+			Logger.Log(GameSystems.InputHandler, "RunLeft Button pressed");
 			CRun.RunRight = false;
 			commands.Add(CRun);
 		}
 
 		if (IsKeyDown(Buttons.RunRightButton)) {
-			Logger.Log(GameSystems.InputHandler, "RunRightButton pressed");
+			Logger.Log(GameSystems.InputHandler, "RunRight Button pressed");
 			CRun.RunRight = true;
 			commands.Add(CRun);
 		}
 		
 		if (IsKeyDown(Buttons.JumpButton)) {
-			Logger.Log(GameSystems.InputHandler, "JumpButton pressed");
+			Logger.Log(GameSystems.InputHandler, "Jump Button pressed");
 			commands.Add(CJump);
 		}
 
 		if (IsKeyDown(Buttons.SwitchGravityButton)) {
-			Logger.Log(GameSystems.InputHandler, "SwitchGravityButton pressed");
+			Logger.Log(GameSystems.InputHandler, "SwitchGravity Button pressed");
 			commands.Add(CSwitchGravity);
+		}
+
+		if (IsKeyDown(Buttons.InteractButton)) {
+			Logger.Log(GameSystems.InputHandler, "Interact Button pressed");
+			commands.Add(CInteract);
 		}
 
 		if (commands.Count == 0) {

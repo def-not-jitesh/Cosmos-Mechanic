@@ -8,6 +8,7 @@ public static class MapUtils {
 
 	public static Dictionary<Constants.Room, string> roomMapSourceFile = new Dictionary<Constants.Room, string>(); 
 	public static List<string> tilesetSourceFiles = new List<string>(); 
+	// tilesets from which static part of the map will be made
 
 	public static int ScreenWidth = 1920;
 	public static int ScreenHeight = 1080; 	
@@ -16,6 +17,5 @@ public static class MapUtils {
 		roomMapSourceFile.Add(Constants.Room.cockpit, "cockpit.tmx"); 
 
 		tilesetSourceFiles.Add("tiles_cosmos_mechanic.tsx");
-		tilesetSourceFiles.Add("objects_cosmos_mechanic.tsx");
 	}
 }	

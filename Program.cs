@@ -12,10 +12,10 @@ public class CosmosMechanic {
 	public static void Main() {
 		InitWindow(MapUtils.ScreenWidth, MapUtils.ScreenHeight, "cosmos mechanic"); 
 		SetTargetFPS(60); 
-		Logger.Enable(GameSystems.Player); 
+		// Logger.Enable(GameSystems.Player); 
 		// Logger.Enable(GameSystems.Renderer);
 		Logger.Enable(GameSystems.CollisionSystem); 
-		Logger.Enable(GameSystems.InputHandler); 
+		// Logger.Enable(GameSystems.InputHandler); 
 
 		// initialize objects 
 		MapUtils.Init();
@@ -24,13 +24,16 @@ public class CosmosMechanic {
 		Player player = new Player(); 
 		Renderer map = new Renderer(); 
 		map.LoadMap(Constants.Room.cockpit);
+		CollisionSystem.LoadMapGeometry(Constants.Room.cockpit);
+
+		ToggleFullscreen(); 
 
 		while (!WindowShouldClose() && !player.IsDead) {
 			float deltaTime = GetFrameTime();
 			BeginDrawing(); 
 			ClearBackground(Color.Black); 
 			
-			map.update(); 
+			map.Update(); 
 			player.Update(deltaTime, PlayerInputHandler); 
 
 			EndDrawing(); 
