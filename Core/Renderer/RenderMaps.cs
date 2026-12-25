@@ -147,13 +147,13 @@ public class Renderer {
 
 		foreach (var sg in CollisionUtils.CurrentStaticGeometry) {
 			for (int geometry = 0; geometry < sg.Value.Count; geometry++) {
-				DrawRectangleRec(CollisionUtils.CurrentStaticGeometry[sg.Key][geometry], Color.Red);
+				DrawRectangleLinesEx(CollisionUtils.CurrentStaticGeometry[sg.Key][geometry], 3.0f, Color.Red);
 			}
 		}
 
 		foreach (var dg in CollisionUtils.CurrentDynamicGeometry) {
 			for (int geometry = 0; geometry < dg.Value.Count; geometry++) {
-				DrawRectangleRec(CollisionUtils.CurrentDynamicGeometry[dg.Key][geometry], Color.Red);
+				DrawRectangleLinesEx(CollisionUtils.CurrentDynamicGeometry[dg.Key][geometry], 3.0f, Color.Red);
 			}
 		}
 	}

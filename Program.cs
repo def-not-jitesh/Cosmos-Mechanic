@@ -12,8 +12,8 @@ public class CosmosMechanic {
 	public static void Main() {
 		InitWindow(MapUtils.ScreenWidth, MapUtils.ScreenHeight, "cosmos mechanic"); 
 		SetTargetFPS(60); 
-		// Logger.Enable(GameSystems.Player); 
-		// Logger.Enable(GameSystems.Renderer);
+		Logger.Enable(GameSystems.Player); 
+		Logger.Enable(GameSystems.Renderer);
 		Logger.Enable(GameSystems.CollisionSystem); 
 		// Logger.Enable(GameSystems.InputHandler); 
 

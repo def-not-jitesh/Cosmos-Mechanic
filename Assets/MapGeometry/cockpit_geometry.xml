@@ -4,6 +4,6 @@
     <geometry type="Platform" tile="1039" length="17" height="2"/>
     <geometry type="Platform" tile="1861" length="19" height="2"/>
     <geometry type="Platform" tile="1904" length="7" height="2"/>
-    <geometry type="Switch" tile="597" state="Off"/>
+    <geometry type="Switch" tile="594" state="Off"/>
     <geometry type="Door" tile="1911" state="Off"/>
 </map> 

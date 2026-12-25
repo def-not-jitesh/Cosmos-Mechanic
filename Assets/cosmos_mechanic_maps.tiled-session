@@ -1,16 +1,15 @@
 {
-    "activeFile": "Maps/cockpit.tmx",
+    "activeFile": "",
     "expandedProjectPaths": [
-        "Maps",
-        "."
+        "Maps"
     ],
     "fileStates": {
         "Maps/cockpit.tmx": {
             "scale": 0.6283854166666667,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 930.957314546208,
-                "y": 664.401160381268
+                "x": 1109.1918773311231,
+                "y": 1203.0832987981762
             }
         },
         "Maps/objects_cosmos_mechanic.tsx": {
@@ -42,7 +41,6 @@
     "map.lastUsedFormat": "tmx",
     "map.width": 60,
     "openFiles": [
-        "Maps/cockpit.tmx"
     ],
     "project": "cosmos_mechanic_maps.tiled-project",
     "recentFiles": [

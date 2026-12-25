@@ -152,6 +152,8 @@ public sealed class Player {
 
     private const float MaxVerticalVelocity = 2000f;
     private const float InteractCoolDown = 0.5f;
+    private const float OffsetRightBB = 20.0f;
+    private const float OffsetLeftBB = 70.0f;
 
     public PlayerState State { get; private set; }
     public IPlayerState StateObject { get; private set; }
@@ -168,18 +170,26 @@ public sealed class Player {
     public int HorizontalDirection { get; set; }
     public int GravityDirection { get; private set; }
 
-    public float ScalePlayer { get; set; }
-    public float FrameTimeCount { get; private set; }
-    public float InteractTimeCount { get; private set; }
+    private float ScalePlayer { get; set; }
+    private float FrameTimeCount { get; set; }
+    private float InteractTimeCount { get; set; }
 
     public Vector2 Position { get; set; }
-    public Vector2 Size { get; set; }
+    private Vector2 Size { get; set; }
 
-    public Dictionary<PlayerState, int> StateFrameCount { get; }
-    public Dictionary<PlayerState, Texture2D> StateTexture { get; }
+    private Dictionary<PlayerState, int> StateFrameCount { get; }
+    private Dictionary<PlayerState, Texture2D> StateTexture { get; }
 
-    public Rectangle PlayerBB => 
-        new Rectangle(Position.X, Position.Y, (Size.X-1f) * ScalePlayer, Size.Y * ScalePlayer); 
+    public Rectangle PlayerBB { 
+        get {
+            if (HorizontalDirection > 0) 
+                return new Rectangle(Position.X + OffsetRightBB, Position.Y,
+                    Size.X * (ScalePlayer-2), Size.Y * ScalePlayer); 
+            else 
+                return new Rectangle(Position.X + OffsetLeftBB, Position.Y,
+                    Size.X * (ScalePlayer-2), Size.Y * ScalePlayer); 
+        }
+    } 
 
     public Player() {
         StateObject = new Idle();
@@ -300,5 +310,7 @@ public sealed class Player {
         Rectangle destination = new Rectangle(Position.X, Position.Y, Size.X * ScalePlayer, Size.Y * ScalePlayer);
 
         DrawTexturePro(StateTexture[state], source, destination, new Vector2(0f, 0f), 0f, Color.White);
+        if (Logger.CheckEnable(GameSystems.Player)) 
+            DrawRectangleLinesEx(PlayerBB, 1.0f, Color.Red);
     }
 }

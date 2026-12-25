@@ -32,6 +32,8 @@ public static class CollisionSystem {
 		(bool pressed, bool opened) ret = (false, false);
 		for (int sw = 0; sw < CollisionUtils.CurrentDynamicGeometry[s].Count; sw++) {
 			if (CheckCollisionRecs(p.PlayerBB, CollisionUtils.CurrentDynamicGeometry[s][sw])) {
+				Logger.Log(GameSystems.CollisionSystem, "player near a switch");
+
 				ret.pressed = true;
 				if (CollisionUtils.CurrentDynamicGeometryState[s][sw].active) ret.opened = false;
 				else ret.opened = true;
@@ -58,10 +60,8 @@ public static class CollisionSystem {
 		foreach (var sg in CollisionUtils.CurrentStaticGeometry) {
             for (int geometry = 0; geometry < sg.Value.Count; geometry++) {
                 if (CheckCollisionRecs(p.PlayerBB, sg.Value[geometry])) {
-                    Logger.Log(GameSystems.CollisionSystem, $"player collided with {sg.Key}");
+					ResolveCollision(p, p.PlayerBB, sg.Value[geometry]);
                 }
-
-				ResolveCollision(p, p.PlayerBB, sg.Value[geometry]);
             }
         }
 	}
